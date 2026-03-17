@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InstaGet — Instagram Media Downloader</title>
+    <meta name="description"
+        content="Download Instagram posts, reels, images and videos instantly. Free, fast, and privacy-respecting." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ── Reset & Tokens ──────────────────────────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, .15);
+            --shadow-md: 0 8px 32px rgba(0, 0, 0, .25);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, .35);
+            --transition: all .25s cubic-bezier(.4, 0, .2, 1);
+            --font: 'Inter', system-ui, sans-serif;
+
+            /* gradient palette */
+            --g-start: #f09433;
+            --g-mid1: #e6683c;
+            --g-mid2: #dc2743;
+            --g-mid3: #cc2366;
+            --g-end: #bc1888;
+            --instagram-gradient: linear-gradient(135deg,
+                    var(--g-start), var(--g-mid1), var(--g-mid2),
+                    var(--g-mid3), var(--g-end));
+        }
+
+        /* Dark theme (default) */
+        [data-theme="dark"] {
+            --bg-base: #0a0a0f;
+            --bg-surface: #12121a;
+            --bg-card: #1a1a26;
+            --bg-input: #1e1e2e;
+            --border: rgba(255, 255, 255, .08);
+            --border-focus: rgba(188, 24, 136, .6);
+            --text-primary: #f0f0f8;
+            --text-secondary: #9898b0;
+            --text-muted: #5a5a72;
+            --glow: 0 0 40px rgba(188, 24, 136, .25);
+        }
+
+        /* Light theme */
+        [data-theme="light"] {
+            --bg-base: #f8f4ff;
+            --bg-surface: #ffffff;
+            --bg-card: #fafafa;
+            --bg-input: #f0ecff;
+            --border: rgba(0, 0, 0, .08);
+            --border-focus: rgba(188, 24, 136, .5);
+            --text-primary: #1a1a2e;
+            --text-secondary: #555568;
+            --text-muted: #9898b0;
+            --glow: 0 0 40px rgba(188, 24, 136, .15);
+        }
+
+        /* ── Base ─────────────────────────────────────────────────────────── */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background .3s, color .3s;
+            overflow-x: hidden;
+        }
+
+        /* ── Background Orbs ─────────────────────────────────────────────── */
+        .orb-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: .18;
+            animation: drift 14s ease-in-out infinite alternate;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: #bc1888;
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: #f09433;
+            bottom: -120px;
+            right: -80px;
+            animation-delay: -6s;
+        }
+
+        .orb-3 {
+            width: 300px;
+            height: 300px;
+            background: #dc2743;
+            top: 40%;
+            left: 55%;
+            animation-delay: -3s;
+        }
+
+        [data-theme="light"] .orb {
+            opacity: .09;
+        }
+
+        @keyframes drift {
+            from {
+                transform: translate(0, 0) scale(1);
+            }
+
+            to {
+                transform: translate(30px, 20px) scale(1.08);
+            }
+        }
+
+        /* ── Layout ──────────────────────────────────────────────────────── */
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 0 20px 80px;
+        }
+
+        /* ── Nav ─────────────────────────────────────────────────────────── */
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 22px 0 18px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--instagram-gradient);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 4px 20px rgba(188, 24, 136, .4);
+        }
+
+        .logo-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: #fff;
+        }
+
+        .logo-text {
+            font-size: 1.4rem;
+            font-weight: 800;
+            background: var(--instagram-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            transition: var(--transition);
+            font-size: .85rem;
+        }
+
+        .btn-icon:hover {
+            border-color: var(--border-focus);
+            color: var(--text-primary);
+            transform: scale(1.06);
+        }
+
+        .btn-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* History badge */
+        .history-btn {
+            position: relative;
+        }
+
+        .history-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--instagram-gradient);
+            color: #fff;
+            font-size: .6rem;
+            font-weight: 700;
+            display: none;
+            place-items: center;
+        }
+
+        .history-badge.show {
+            display: grid;
+        }
+
+        /* ── Hero ─────────────────────────────────────────────────────────── */
+        .hero {
+            text-align: center;
+            padding: 48px 0 44px;
+        }
+
+        .hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(188, 24, 136, .15);
+            border: 1px solid rgba(188, 24, 136, .3);
+            color: #e869b5;
+            font-size: .78rem;
+            font-weight: 600;
+            letter-spacing: .03em;
+            margin-bottom: 22px;
+            text-transform: uppercase;
+        }
+
+        .hero-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #e869b5;
+            animation: pulse 2s ease infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: .4;
+                transform: scale(1.5);
+            }
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            line-height: 1.18;
+            margin-bottom: 14px;
+        }
+
+        .hero h1 span {
+            background: var(--instagram-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            max-width: 480px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* ── Search Box ──────────────────────────────────────────────────── */
+        .search-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 28px;
+            box-shadow: var(--shadow-md);
+            transition: box-shadow .3s;
+        }
+
+        .search-card:focus-within {
+            box-shadow: var(--shadow-lg), var(--glow);
+            border-color: rgba(188, 24, 136, .3);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .input-wrap {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            color: var(--text-muted);
+            display: flex;
+            pointer-events: none;
+        }
+
+        .input-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 15px 48px 15px 46px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: .95rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .url-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .url-input:focus {
+            border-color: var(--border-focus);
+            background: var(--bg-card);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 14px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: none;
+            padding: 4px;
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+
+        .clear-btn:hover {
+            color: var(--text-primary);
+            background: var(--border);
+        }
+
+        .clear-btn.show {
+            display: flex;
+        }
+
+        .clear-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .fetch-btn {
+            padding: 0 28px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--instagram-gradient);
+            color: #fff;
+            font-family: var(--font);
+            font-size: .95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fetch-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0);
+            transition: background .2s;
+        }
+
+        .fetch-btn:hover::after {
+            background: rgba(255, 255, 255, .1);
+        }
+
+        .fetch-btn:active {
+            transform: scale(.97);
+        }
+
+        .fetch-btn:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+        }
+
+        .fetch-btn .btn-text,
+        .fetch-btn .btn-spinner {
+            transition: var(--transition);
+        }
+
+        .fetch-btn.loading .btn-text {
+            opacity: 0;
+        }
+
+        .fetch-btn.loading .btn-spinner {
+            display: flex;
+        }
+
+        .btn-spinner {
+            display: none;
+            position: absolute;
+            inset: 0;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .spinner-ring {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, .3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .search-hint {
+            margin-top: 14px;
+            font-size: .8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .hint-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            font-size: .73rem;
+            color: var(--text-secondary);
+        }
+
+        /* ── Alert Banner ─────────────────────────────────────────────────── */
+        .alert {
+            display: none;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px 20px;
+            border-radius: var(--radius-md);
+            margin-top: 20px;
+            font-size: .88rem;
+            line-height: 1.5;
+            animation: slideDown .3s ease;
+        }
+
+        .alert.show {
+            display: flex;
+        }
+
+        .alert-error {
+            background: rgba(220, 39, 67, .12);
+            border: 1px solid rgba(220, 39, 67, .3);
+            color: #ff6b84;
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .3);
+            color: #4ade80;
+        }
+
+        .alert-icon svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── Results ─────────────────────────────────────────────────────── */
+        #results {
+            margin-top: 36px;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .result-meta {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            font-size: .78rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .meta-chip svg {
+            width: 13px;
+            height: 13px;
+        }
+
+        .meta-type {
+            background: rgba(188, 24, 136, .15);
+            border-color: rgba(188, 24, 136, .3);
+            color: #e869b5;
+        }
+
+        .caption-box {
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            font-size: .85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        /* ── Media Grid ──────────────────────────────────────────────────── */
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 18px;
+        }
+
+        .media-card {
+            border-radius: var(--radius-lg);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            animation: cardIn .4s ease both;
+        }
+
+        .media-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: rgba(188, 24, 136, .3);
+        }
+
+        @keyframes cardIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .card-index {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, .6);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            font-size: .7rem;
+            font-weight: 700;
+            display: grid;
+            place-items: center;
+            z-index: 2;
+        }
+
+        .media-thumb-wrap {
+            position: relative;
+            aspect-ratio: 1;
+            background: var(--bg-input);
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .media-thumb-wrap img,
+        .media-thumb-wrap video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .4s ease;
+            display: block;
+        }
+
+        .media-card:hover .media-thumb-wrap img,
+        .media-card:hover .media-thumb-wrap video {
+            transform: scale(1.04);
+        }
+
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .3);
+            transition: background .2s;
+        }
+
+        .play-overlay:hover {
+            background: rgba(0, 0, 0, .45);
+        }
+
+        .play-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .18);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, .5);
+            display: grid;
+            place-items: center;
+            transition: var(--transition);
+        }
+
+        .play-overlay:hover .play-circle {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, .28);
+        }
+
+        .play-circle svg {
+            width: 22px;
+            height: 22px;
+            fill: #fff;
+            margin-left: 3px;
+        }
+
+        .type-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, .6);
+            backdrop-filter: blur(8px);
+            font-size: .67rem;
+            font-weight: 700;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .card-footer {
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .card-label {
+            font-size: .82rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .dl-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 18px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: var(--instagram-gradient);
+            color: #fff;
+            font-family: var(--font);
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .dl-btn:hover {
+            opacity: .88;
+            transform: scale(1.03);
+        }
+
+        .dl-btn:active {
+            transform: scale(.96);
+        }
+
+        .dl-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .dl-btn.done {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+        }
+
+        /* ── Download All ─────────────────────────────────────────────────── */
+        .dl-all-row {
+            margin-top: 22px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .dl-all-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 36px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid rgba(188, 24, 136, .4);
+            background: rgba(188, 24, 136, .1);
+            color: #e869b5;
+            font-family: var(--font);
+            font-size: .9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .dl-all-btn:hover {
+            background: rgba(188, 24, 136, .2);
+            border-color: rgba(188, 24, 136, .6);
+        }
+
+        .dl-all-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* ── History Panel ──────────────────────────────────────────────── */
+        .panel-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .55);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .3s;
+        }
+
+        .panel-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .side-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: min(380px, 92vw);
+            height: 100vh;
+            background: var(--bg-surface);
+            border-left: 1px solid var(--border);
+            z-index: 101;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .side-panel.open {
+            transform: translateX(0);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 22px 24px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .panel-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .history-item:hover {
+            border-color: rgba(188, 24, 136, .4);
+            background: var(--bg-input);
+        }
+
+        .history-thumb {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-sm);
+            object-fit: cover;
+            background: var(--bg-input);
+            flex-shrink: 0;
+        }
+
+        .history-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .history-owner {
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-date {
+            font-size: .73rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .history-del {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: var(--transition);
+            display: flex;
+        }
+
+        .history-del:hover {
+            color: #ff6b84;
+            background: rgba(220, 39, 67, .1);
+        }
+
+        .history-del svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .history-empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--text-muted);
+            font-size: .88rem;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .history-empty svg {
+            width: 48px;
+            height: 48px;
+            opacity: .4;
+        }
+
+        /* ── Lightbox ──────────────────────────────────────────────────── */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(0, 0, 0, .88);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox-inner {
+            position: relative;
+            max-width: 90vw;
+            max-height: 90vh;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            animation: zoomIn .25s ease;
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .lightbox img,
+        .lightbox video {
+            display: block;
+            max-width: 90vw;
+            max-height: 85vh;
+            object-fit: contain;
+            border-radius: var(--radius-lg);
+        }
+
+        .lightbox-close {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .2);
+            color: #fff;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            font-size: 1.2rem;
+            transition: var(--transition);
+            z-index: 201;
+        }
+
+        .lightbox-close:hover {
+            background: rgba(255, 255, 255, .22);
+        }
+
+        /* ── Disclaimer ──────────────────────────────────────────────────── */
+        .disclaimer {
+            margin-top: 48px;
+            padding: 18px 22px;
+            border-radius: var(--radius-md);
+            background: rgba(240, 148, 51, .08);
+            border: 1px solid rgba(240, 148, 51, .25);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: .82rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .disclaimer svg {
+            width: 18px;
+            height: 18px;
+            color: #f09433;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* ── Footer ──────────────────────────────────────────────────────── */
+        footer {
+            text-align: center;
+            padding: 32px 0 0;
+            font-size: .78rem;
+            color: var(--text-muted);
+        }
+
+        footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            color: var(--text-primary);
+        }
+
+        /* ── Responsive ──────────────────────────────────────────────────── */
+        @media (max-width: 600px) {
+            .search-row {
+                flex-direction: column;
+            }
+
+            .fetch-btn {
+                padding: 15px;
+                width: 100%;
+            }
+
+            .media-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .media-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background orbs -->
+    <div class="orb-container" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="wrapper">
+
+        <!-- ── Navigation ── -->
+        <nav>
+            <a class="logo" href="/">
+                <div class="logo-icon">
+                    <!-- Instagram-like camera icon -->
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="#fff" stroke-width="2" />
+                        <circle cx="12" cy="12" r="4" stroke="#fff" stroke-width="2" />
+                        <circle cx="17.5" cy="6.5" r="1" fill="#fff" />
+                    </svg>
+                </div>
+                <span class="logo-text">InstaGet</span>
+            </a>
+
+            <div class="nav-actions">
+                <!-- History button -->
+                <button class="btn-icon history-btn" id="historyBtn" title="Download history"
+                    aria-label="Download history">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="history-badge" id="historyBadge"></span>
+                </button>
+                <!-- Theme toggle -->
+                <button class="btn-icon" id="themeToggle" title="Toggle theme" aria-label="Toggle dark/light mode">
+                    <svg id="sunIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5" />
+                        <path
+                            d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                    </svg>
+                    <svg id="moonIcon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                    </svg>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ── Hero ── -->
+        <div class="hero">
+            <div class="hero-tag">✦ Free &amp; Anonymous</div>
+            <h1>Download Instagram<br /><span>Media Instantly</span></h1>
+            <p>Paste any public Instagram link — posts, reels, or carousels — and grab your media in seconds.</p>
+        </div>
+
+        <!-- ── Search Card ── -->
+        <div class="search-card">
+            <div class="search-row">
+                <div class="input-wrap">
+                    <span class="input-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                            <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+                        </svg>
+                    </span>
+                    <input id="urlInput" class="url-input" type="url" inputmode="url" autocomplete="off"
+                        autocorrect="off" spellcheck="false" placeholder="https://www.instagram.com/p/..."
+                        aria-label="Instagram URL" />
+                    <button class="clear-btn" id="clearBtn" aria-label="Clear input">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <button class="fetch-btn" id="fetchBtn" aria-label="Fetch media">
+                    <span class="btn-text">Fetch Media</span>
+                    <span class="btn-spinner"><span class="spinner-ring"></span></span>
+                </button>
+            </div>
+
+            <!-- Hint chips -->
+            <div class="search-hint">
+                <span>Supports:</span>
+                <span class="hint-chip">📷 Posts</span>
+                <span class="hint-chip">🎞️ Reels</span>
+                <span class="hint-chip">📸 Carousels</span>
+                <span class="hint-chip">🎬 IGTV</span>
+            </div>
+
+            <!-- Alert banner -->
+            <div class="alert" id="alertBanner" role="alert">
+                <span class="alert-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 8v4m0 4h.01" />
+                    </svg>
+                </span>
+                <span id="alertText"></span>
+            </div>
+        </div>
+
+        <!-- ── Results ── -->
+        <div id="results" aria-live="polite"></div>
+
+        <!-- ── Disclaimer ── -->
+        <div class="disclaimer" role="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <p>
+                <strong>Disclaimer:</strong> InstaGet only works with <em>publicly available</em> content.
+                Do not use this tool to download content that infringes copyright or violates privacy.
+                By using this app you agree to respect Instagram's Terms of Service and the rights of content creators.
+                This tool is provided for personal, educational use only.
+            </p>
+        </div>
+
+        <footer>
+            &copy; 2026 InstaGet &mdash; Made with ❤️ &nbsp;|&nbsp;
+            <a href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a>
+        </footer>
+
+    </div><!-- /wrapper -->
+
+    <!-- ── History Side Panel ── -->
+    <div class="panel-overlay" id="panelOverlay"></div>
+    <aside class="side-panel" id="sidePanel" role="dialog" aria-modal="true" aria-label="Download history">
+        <div class="panel-header">
+            <span class="panel-title">Download History</span>
+            <div class="panel-actions">
+                <button class="btn-icon" id="clearHistoryBtn" title="Clear all history" aria-label="Clear all history">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M8 6V4h8v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z" />
+                    </svg>
+                </button>
+                <button class="btn-icon" id="closePanelBtn" aria-label="Close history panel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+    </aside>
+
+    <!-- ── Lightbox ── -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Media preview">
+        <button class="lightbox-close" id="lightboxClose" aria-label="Close preview">&times;</button>
+        <div class="lightbox-inner" id="lightboxInner"></div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // ── State ───────────────────────────────────────────────────────────────────
+        const HISTORY_KEY = 'instaget_history';
+        let currentResult = null;
+        let downloadedUrls = new Set();
+
+        // ── DOM refs ────────────────────────────────────────────────────────────────
+        const urlInput = document.getElementById('urlInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const fetchBtn = document.getElementById('fetchBtn');
+        const alertBanner = document.getElementById('alertBanner');
+        const alertText = document.getElementById('alertText');
+        const resultsEl = document.getElementById('results');
+        const themeToggle = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+        const historyBtn = document.getElementById('historyBtn');
+        const historyBadge = document.getElementById('historyBadge');
+        const panelOverlay = document.getElementById('panelOverlay');
+        const sidePanel = document.getElementById('sidePanel');
+        const closePanelBtn = document.getElementById('closePanelBtn');
+        const clearHistBtn = document.getElementById('clearHistoryBtn');
+        const historyList = document.getElementById('historyList');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxInner = document.getElementById('lightboxInner');
+        const lightboxClose = document.getElementById('lightboxClose');
+
+        // ── Theme ────────────────────────────────────────────────────────────────────
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('instaget_theme', theme);
+            sunIcon.style.display = theme === 'dark' ? 'none' : '';
+            moonIcon.style.display = theme === 'light' ? 'none' : '';
+        }
+
+        (function initTheme() {
+            const saved = localStorage.getItem('instaget_theme') || 'dark';
+            applyTheme(saved);
+        })();
+
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+        });
+
+        // ── URL Input ────────────────────────────────────────────────────────────────
+        urlInput.addEventListener('input', () => {
+            clearBtn.classList.toggle('show', urlInput.value.length > 0);
+            hideAlert();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            urlInput.value = '';
+            clearBtn.classList.remove('show');
+            urlInput.focus();
+            hideAlert();
+        });
+
+        urlInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') fetchMedia();
+        });
+
+        // ── Alert ─────────────────────────────────────────────────────────────────────
+        function showAlert(msg, type = 'error') {
+            alertBanner.className = `alert show alert-${type}`;
+            alertText.textContent = msg;
+        }
+        function hideAlert() {
+            alertBanner.classList.remove('show');
+        }
+
+        // ── Fetch ─────────────────────────────────────────────────────────────────────
+        fetchBtn.addEventListener('click', fetchMedia);
+
+        async function fetchMedia() {
+            const url = urlInput.value.trim();
+            if (!url) { showAlert('Please paste an Instagram URL first.'); urlInput.focus(); return; }
+
+            hideAlert();
+            setLoading(true);
+            resultsEl.innerHTML = '';
+            downloadedUrls.clear();
+            currentResult = null;
+
+            try {
+                const res = await fetch('/api/fetch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json();
+
+                if (!res.ok || data.error) {
+                    showAlert(data.error || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                currentResult = data;
+                renderResults(data);
+                saveToHistory(data, url);
+
+            } catch (err) {
+                showAlert('Network error — make sure the Flask server is running on port 5000.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function setLoading(loading) {
+            fetchBtn.disabled = loading;
+            fetchBtn.classList.toggle('loading', loading);
+        }
+
+        // ── Render ────────────────────────────────────────────────────────────────────
+        function renderResults(data) {
+            const typeLabel = {
+                p: 'Post', reel: 'Reel', reels: 'Reel',
+                tv: 'IGTV', stories: 'Story'
+            }[data.type] || 'Post';
+
+            let html = `
+    <div class="result-header">
+      <div class="result-meta">
+        <span class="meta-chip meta-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          ${escHtml(typeLabel)}
+        </span>
+        <span class="meta-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          @${escHtml(data.owner || 'unknown')}
+        </span>
+        ${data.likes != null ? `<span class="meta-chip">❤️ ${fmtNum(data.likes)}</span>` : ''}
+        ${data.media.length > 1 ? `<span class="meta-chip">📂 ${data.media.length} items</span>` : ''}
+      </div>
+    </div>`;
+
+            if (data.caption) {
+                html += `<div class="caption-box">${escHtml(data.caption)}${data.caption.length >= 300 ? '…' : ''}</div>`;
+            }
+
+            html += '<div class="media-grid">';
+            data.media.forEach((item, i) => {
+                html += renderMediaCard(item, i, data.owner);
+            });
+            html += '</div>';
+
+            if (data.media.length > 1) {
+                html += `
+      <div class="dl-all-row">
+        <button class="dl-all-btn" id="dlAllBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Download All ${data.media.length} Files
+        </button>
+      </div>`;
+            }
+
+            resultsEl.innerHTML = html;
+
+            // Bind card events
+            data.media.forEach((item, i) => {
+                const card = document.getElementById(`card-${i}`);
+                const thumb = card.querySelector('.media-thumb-wrap');
+                const dlBtn = card.querySelector('.dl-btn');
+
+                thumb.addEventListener('click', () => openLightbox(item));
+                dlBtn.addEventListener('click', () => downloadItem(item, i, data.owner, dlBtn));
+            });
+
+            // Download all
+            const dlAllBtn = document.getElementById('dlAllBtn');
+            if (dlAllBtn) {
+                dlAllBtn.addEventListener('click', () => {
+                    data.media.forEach((item, i) => {
+                        const dlBtn = document.querySelector(`#card-${i} .dl-btn`);
+                        downloadItem(item, i, data.owner, dlBtn);
+                    });
+                });
+            }
+        }
+
+        function renderMediaCard(item, i, owner) {
+            const label = item.type === 'video' ? `Reel / Video` : `Image`;
+            const animDelay = i * 0.07;
+
+            const thumbHtml = item.type === 'video'
+                ? `<img src="${proxyUrl(item.thumbnail || item.url)}" alt="Video thumbnail" loading="lazy"
+            onerror="this.style.display='none'">`
+                : `<img src="${proxyUrl(item.url)}" alt="Media ${i + 1}" loading="lazy"
+            onerror="this.src='//:0;this.parentElement.style.background=\'var(--bg-input)\'">`;
+
+            const playOverlay = item.type === 'video' ? `
+    <div class="play-overlay" role="button" aria-label="Preview video">
+      <div class="play-circle">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+      </div>
+    </div>` : '';
+
+            return `
+    <div class="media-card" id="card-${i}" style="animation-delay:${animDelay}s">
+      <div class="media-thumb-wrap" role="button" tabindex="0" aria-label="Preview media">
+        ${thumbHtml}
+        ${playOverlay}
+        <span class="type-badge">${item.type === 'video' ? '▶ Video' : '📷 Image'}</span>
+        ${i > 0 ? `<span class="card-index">${i + 1}</span>` : ''}
+      </div>
+      <div class="card-footer">
+        <span class="card-label">${label}</span>
+        <button class="dl-btn" aria-label="Download ${label}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Download
+        </button>
+      </div>
+    </div>`;
+        }
+
+        // ── Lightbox ────────────────────────────────────────────────────────────────
+        function openLightbox(item) {
+            const proxyedUrl = proxyUrl(item.url);
+            let inner = '';
+            if (item.type === 'video') {
+                inner = `<video src="${proxyedUrl}" controls autoplay playsinline style="max-width:90vw;max-height:85vh;border-radius:12px"></video>`;
+            } else {
+                inner = `<img src="${proxyedUrl}" alt="Media preview" style="max-width:90vw;max-height:85vh;border-radius:12px">`;
+            }
+            lightboxInner.innerHTML = inner;
+            lightbox.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('open');
+            lightboxInner.innerHTML = '';
+            document.body.style.overflow = '';
+        }
+        lightboxClose.addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+        // ── Download ─────────────────────────────────────────────────────────────────
+        function downloadItem(item, i, owner, btn) {
+            const ext = item.type === 'video' ? 'mp4' : 'jpg';
+            const filename = `${owner || 'instagram'}_${i + 1}`;
+            const dlProxied = `/api/proxy?url=${encodeURIComponent(item.url)}&filename=${encodeURIComponent(filename)}`;
+
+            const a = document.createElement('a');
+            a.href = dlProxied;
+            a.download = `${filename}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            if (btn) {
+                btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px;">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+      Saved!`;
+                btn.classList.add('done');
+                setTimeout(() => {
+                    btn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:14px;height:14px;">
+          <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        Download`;
+                    btn.classList.remove('done');
+                }, 2500);
+            }
+        }
+
+        // ── Proxy URL helper ──────────────────────────────────────────────────────────
+        function proxyUrl(url) {
+            return `/api/proxy?url=${encodeURIComponent(url)}`;
+        }
+
+        // ── History ───────────────────────────────────────────────────────────────────
+        function getHistory() {
+            try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+            catch { return []; }
+        }
+        function setHistory(arr) {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(arr.slice(0, 50)));
+        }
+
+        function saveToHistory(data, url) {
+            const hist = getHistory();
+            const item = {
+                id: Date.now(),
+                url,
+                owner: data.owner || 'unknown',
+                type: data.type,
+                thumb: data.media[0]?.thumbnail || data.media[0]?.url || '',
+                timestamp: new Date().toISOString(),
+                media: data.media,
+            };
+            // Deduplicate by url
+            const filtered = hist.filter(h => h.url !== url);
+            setHistory([item, ...filtered]);
+            updateHistoryBadge();
+        }
+
+        function updateHistoryBadge() {
+            const n = getHistory().length;
+            historyBadge.textContent = n;
+            historyBadge.classList.toggle('show', n > 0);
+        }
+        updateHistoryBadge();
+
+        // Panel open/close
+        historyBtn.addEventListener('click', openPanel);
+        panelOverlay.addEventListener('click', closePanel);
+        closePanelBtn.addEventListener('click', closePanel);
+
+        function openPanel() {
+            sidePanel.classList.add('open');
+            panelOverlay.classList.add('open');
+            document.body.style.overflow = 'hidden';
+            renderHistoryList();
+        }
+        function closePanel() {
+            sidePanel.classList.remove('open');
+            panelOverlay.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        clearHistBtn.addEventListener('click', () => {
+            if (confirm('Clear all download history?')) {
+                setHistory([]);
+                updateHistoryBadge();
+                renderHistoryList();
+            }
+        });
+
+        function renderHistoryList() {
+            const hist = getHistory();
+            if (!hist.length) {
+                historyList.innerHTML = `
+      <div class="history-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p>No history yet.<br/>Start downloading to see your history here.</p>
+      </div>`;
+                return;
+            }
+
+            historyList.innerHTML = hist.map(item => `
+    <div class="history-item" data-id="${item.id}" data-url="${escAttr(item.url)}" tabindex="0" role="button" aria-label="Re-fetch ${item.owner}">
+      <img class="history-thumb"
+           src="${proxyUrl(item.thumb)}"
+           alt="${escHtml(item.owner)}"
+           onerror="this.style.background='var(--bg-input)';this.src='//:0'"
+           loading="lazy">
+      <div class="history-info">
+        <div class="history-owner">@${escHtml(item.owner)}</div>
+        <div class="history-date">${formatDate(item.timestamp)} &bull; ${(item.media?.length || 1)} file${(item.media?.length || 1) > 1 ? 's' : ''}</div>
+      </div>
+      <button class="history-del" data-id="${item.id}" aria-label="Remove from history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  `).join('');
+
+            // Events
+            historyList.querySelectorAll('.history-item').forEach(el => {
+                el.addEventListener('click', e => {
+                    if (e.target.closest('.history-del')) return;
+                    const url = el.dataset.url;
+                    urlInput.value = url;
+                    clearBtn.classList.add('show');
+                    closePanel();
+                    fetchMedia();
+                });
+                el.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') el.click();
+                });
+            });
+
+            historyList.querySelectorAll('.history-del').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    removeHistoryItem(Number(btn.dataset.id));
+                });
+            });
+        }
+
+        function removeHistoryItem(id) {
+            const hist = getHistory().filter(h => h.id !== id);
+            setHistory(hist);
+            updateHistoryBadge();
+            renderHistoryList();
+        }
+
+        // ── Utilities ─────────────────────────────────────────────────────────────────
+        function escHtml(s) {
+            return String(s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function escAttr(s) { return escHtml(s); }
+
+        function fmtNum(n) {
+            if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+            return String(n);
+        }
+
+        function formatDate(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+    </script>
+</body>
+
+</html>
