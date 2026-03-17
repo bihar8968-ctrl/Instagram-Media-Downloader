@@ -1,4 +1,4 @@
 flask==3.0.3
 flask-cors==4.0.1
-instaloader==4.13.1
+yt-dlp>=2024.11.4
 requests==2.31.0
